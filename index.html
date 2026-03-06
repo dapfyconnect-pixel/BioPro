@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha Bio | Premium</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #050505;
+            --accent: #00d2ff; /* Cor padrão, será alterada pelo Admin */
+            --accent-2: #9d50bb; 
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-hover: rgba(255, 255, 255, 0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg);
+            color: white;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 40px 20px;
+            overflow-x: hidden;
+        }
+
+        /* Efeito Aura Glow */
+        .aura {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: var(--accent);
+            filter: blur(120px);
+            opacity: 0.15;
+            z-index: 0;
+            border-radius: 50%;
+            top: 10%;
+            transition: background 1s ease;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 320px;
+            text-align: center;
+            display: none; /* Esconde até carregar os dados */
+        }
+
+        .profile-img {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid rgba(255,255,255,0.1);
+            padding: 4px;
+            margin-bottom: 15px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        h1 { font-size: 1.2rem; font-weight: 600; margin-bottom: 5px; letter-spacing: -0.5px; }
+        .bio-text { font-size: 0.85rem; color: #888; margin-bottom: 30px; line-height: 1.4; }
+
+        .links { display: flex; flex-direction: column; gap: 12px; }
+
+        .link-item {
+            position: relative;
+            background: var(--glass);
+            color: #efefef;
+            text-decoration: none;
+            padding: 16px;
+            border-radius: 18px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .link-item i {
+            position: absolute;
+            left: 20px;
+            font-size: 1.1rem;
+            color: var(--accent);
+        }
+
+        .link-item:hover {
+            background: var(--glass-hover);
+            transform: translateY(-3px);
+            border-color: var(--accent);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+        }
+
+        .loader {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.8rem;
+            color: #666;
+            letter-spacing: 1px;
+        }
+
+        .footer {
+            margin-top: 50px;
+            font-size: 0.6rem;
+            opacity: 0.2;
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="aura" id="main-aura"></div>
+    <div id="loading-msg" class="loader">CARREGANDO...</div>
+
+    <div class="container" id="profile-container">
+        <img src="" id="user-img" class="profile-img">
+        <h1 id="user-name">Carregando...</h1>
+        <p id="user-desc" class="bio-text"></p>
+
+        <div class="links" id="links-list">
+            </div>
+
+        <div class="footer">POWERED BY GEMINI • 2026</div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, onSnapshot, setDoc, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // CONFIGURAÇÃO DO FIREBASE (Igual ao seu Admin)
+        const firebaseConfig = {
+            apiKey: "AIzaSyAAvdX5mNJI09c43ZR3QlyKrk6S22DeQ90",
+            authDomain: "biolink-211d7.firebaseapp.com",
+            projectId: "biolink-211d7",
+            storageBucket: "biolink-211d7.firebasestorage.app",
+            messagingSenderId: "607886026514",
+            appId: "1:607886026514:web:2e803fe882e6d39105b5cb"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // 1. Identificar o Usuário pelo parâmetro 'u' na URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const uid = urlParams.get('u');
+
+        if (uid) {
+            // 2. Escutar mudanças no Firestore em tempo real
+            onSnapshot(doc(db, "users", uid), (snap) => {
+                if (snap.exists()) {
+                    const data = snap.data();
+                    
+                    // Atualizar Textos e Imagem
+                    document.getElementById('user-name').innerText = data.name || "Perfil";
+                    document.getElementById('user-desc').innerText = data.desc || "";
+                    document.getElementById('user-img').src = data.img || "https://via.placeholder.com/90";
+                    
+                    // Atualizar Cores (Aura e Sotaque)
+                    const userColor = data.color || "#3b82f6";
+                    document.documentElement.style.setProperty('--accent', userColor);
+                    document.getElementById('main-aura').style.background = userColor;
+
+                    // Renderizar Links com rastreamento de clique
+                    const linksContainer = document.getElementById('links-list');
+                    linksContainer.innerHTML = (data.links || []).map((l, index) => `
+                        <a href="javascript:void(0)" onclick="handleTrackedClick('${l.url}', '${index}')" class="link-item">
+                            <i class="${l.icon || 'fas fa-link'}"></i> ${l.label}
+                        </a>
+                    `).join('');
+
+                    // Mostrar a página e esconder o loader
+                    document.getElementById('loading-msg').style.display = 'none';
+                    document.getElementById('profile-container').style.display = 'block';
+                } else {
+                    document.getElementById('loading-msg').innerText = "PERFIL NÃO ENCONTRADO";
+                }
+            });
+        } else {
+            document.getElementById('loading-msg').innerText = "ID DE USUÁRIO INVÁLIDO";
+        }
+
+        // 3. Função para contar cliques antes de redirecionar
+        window.handleTrackedClick = async (url, linkIndex) => {
+            try {
+                // Incrementa o contador de cliques na coleção 'analytics' específica do usuário
+                const clickRef = doc(db, "analytics", `${uid}_link_${linkIndex}`);
+                await setDoc(clickRef, { clicks: increment(1) }, { merge: true });
+            } catch (e) { console.error("Erro no tracker:", e); }
+            
+            // Abre o link em nova aba
+            window.open(url, '_blank');
+        };
+    </script>
+</body>
+</html>
